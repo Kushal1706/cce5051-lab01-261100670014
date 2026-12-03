@@ -2,4 +2,5 @@
 
 This file is edited on two branches during evidence task E1 (see the Submission page).
 
-Preferred integration strategy: squash and merge
+Preferred integration strategy: rebase + fast-forward for features, squash and merge for releases
+
