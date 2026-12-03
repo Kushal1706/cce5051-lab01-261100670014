@@ -75,34 +75,30 @@ TODO
 
 ## Exercise 3 · Rebase with repeated conflicts
 
-**Where the rebase stopped, and why commit B didn't:** TODO
+**How many times the rebase stopped, at which commits, and why commit B didn't stop:** The rebase stopped **2 times**: first at commit A (`Add period to header`) and second at commit C (`Add page count to footer`). Commit B (`Add row summary`) applied automatically without stopping because it modified the `body()` function in `report.py`, which was untouched on `main` and therefore had no overlapping changes with the base.
 
-**What *ours* / *theirs* meant at stop 1:** TODO
+**What `ours` and `theirs` referred to at stop 1:** During a rebase, `ours` (`HEAD`) refers to the new base onto which commits are being replayed (`main`, containing `"Monthly Sales Report"`), while `theirs` refers to the incoming commit from `feature/report-polish` currently being applied (`Add period to header`).
 
-**`git range-diff main ORIG_HEAD HEAD`:**
+**`git range-diff` output and explanation of `=` and `!`:**
 
 ```text
-*   c50dcf1 (HEAD -> main) Merge branch 'feature/tax'
-|\  
-| * a1b1c94 (feature/tax) Add sales tax support
-* | 7991d1f Add percentage discount support
-|/  
-* 4920ff2 Initial inventory module
-
-== ex02 · multi-file conflicts
-  [PASS] main tip is a merge of feature/tax
-  [PASS] no conflict markers on main
-  [PASS] no merge in progress and working tree clean
-  [PASS] test_inventory.py passes
-  [PASS] both test_discount and test_tax kept
-  [PASS] discount AND tax both applied (100, -10%, +18% = 106.2)
-  [PASS] config.ini: currency = INR (main) and threshold = 3 (tax team)
-  [PASS] README keeps both the Discounts and Tax sections
-
-Result: 8 passed, 0 failed  (git 2.56.0)
+1:  69aab5d ! 1:  db0e04f Add period to header
+    @@ report.py
+      
+      
+     -def header():
+    --    return "Monthly Report"
+    +-    return "Monthly Sales Report"
+     +def header(period):
+     +    return f"Monthly Report - {period}"
+      
+2:  b2cc98e = 2:  3881eb6 Add row summary
+3:  8800784 < -:  ------- Add page count to footer
+-:  ------- > 3:  71232a9 Add page count to footer
 ```
 
-**Meaning of the `=` and `!` lines:** TODO
+In `git range-diff`, **`=`** indicates that a rebased commit's patch is completely identical to the original commit (such as commit 2, `Add row summary`, which applied cleanly), whereas **`!`** indicates that the commit's diff changed during the rebase because a conflict had to be manually resolved.
+
 
 ## Exercise 4 · Reset vs revert
 
