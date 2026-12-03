@@ -10,7 +10,7 @@ How to fill this in
 - **Name:** Kushal S
 - **ID:** 261100670014
 - **Repository:** https://github.com/Kushal1706/cce5051-lab01-261100670014  <!-- e.g. https://github.com/<user>/cce5051-lab01-<id> -->
-- **Final commit:** TODO  <!-- `git log -1 --format=%H` of your last commit -->
+- **Final commit:** a9a175491e5d0cb99e2da6b473669cfc44553b93  <!-- `git log -1 --format=%H` of your last commit -->
 - **Git version:** 2.56  <!-- `git --version` on the lab machine -->
 
 ---
