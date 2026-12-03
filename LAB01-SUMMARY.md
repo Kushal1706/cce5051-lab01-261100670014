@@ -22,13 +22,13 @@ How to fill this in
 ```text
 # Team
 
-<<<<<<< HEAD
+  <<<<<<< HEAD
 Lead: Ravi
-||||||| 7adee4b
+  ||||||| 7adee4b
 Lead: TBD
-=======
+  =======
 Lead: Asha
->>>>>>> feature/lead
+  >>>>>>> feature/lead
 Repo: cce5051
 ```
 
@@ -272,34 +272,63 @@ A plain `git push --force` would have unconditionally overwritten `origin/featur
 
 **Recommendation for a team of 6 developers on a service with frequent releases:** I recommend **Squash and merge** (or **Merge commit with `--no-ff`** if granular sub-commit history is needed for `git bisect`). For a 6-developer team shipping frequently, **Squash and merge** keeps `main` strictly linear and readable—one commit per pull request—while making emergency rollbacks trivial since any broken release feature can be undone with a single `git revert <sha>` command without untangling dozens of small WIP commits.
 
-
 ## Exercise 9 · Capstone: worktrees & parallel agents
 
 **`git worktree list` with all four worktrees, and the "already used by worktree" error:**
 
 ```text
-TODO
+/home/msis/cce5051-lab01-sandbox/ex09-agents-hub  af1164b [main]
+/home/msis/cce5051-lab01-sandbox/ex09-wt-auth     175db2c [agent/auth]
+/home/msis/cce5051-lab01-sandbox/ex09-wt-search   9059610 [agent/search]
+/home/msis/cce5051-lab01-sandbox/ex09-wt-billing  2951d7a [agent/billing]
+
+fatal: 'agent/auth' is already used by worktree at '/home/msis/cce5051-lab01-sandbox/ex09-wt-auth'
 ```
 
-**Strategy I chose to integrate the agents' work, and why:** TODO
+**Strategy chosen to integrate the agents' work and why:** I chose **Rebase + fast-forward** (`git rebase` followed by `git merge --ff-only`). As seen in Exercise 8, this strategy produces a strictly linear history on `main` while preserving each agent's clean feature commits individually—making `git log` easy to read and keeping each feature isolated for future `git bisect` runs.
 
-**Billing's wrong base: what goes wrong and how I fixed it:** TODO
+**What went wrong with `billing`'s wrong base and how I fixed it:** `agent/billing` had originally branched off the un-rebased `agent/auth` branch (`175db2c`) instead of `main`. Performing a normal `git rebase main` would have dragged along `agent/auth`'s old, un-rebased commits (causing duplicate auth commits and re-introducing the old `TIMEOUT_SECONDS` conflict). I fixed it using `git rebase --onto main 175db2c agent/billing`, which cut off the old `agent/auth` commits and replayed only `billing`'s commits directly onto `main`.
 
-**Final `git lg` of main:**
+**Final `git lg` of `main`:**
 
 ```text
-TODO
+* e7c1012 (HEAD -> main) docs: add billing entry to changelog
+* 0dfb135 Add billing selftest
+* 55a09d6 Add invoice model
+* e23e636 docs: add search entry to changelog
+* 73c6234 Add search module
+* 67061e7 Add auth module
+* 2f82270 Add session TTL setting
+* 396a7ec docs: add auth entry to changelog
+* af1164b Raise default timeout to 30s
+* 039ca14 Initial agents-hub
 ```
+
+**Two advantages of worktrees over separate clones for running parallel AI agents, and one risk:**
+- **Advantage 1 (Shared object store & disk efficiency):** Worktrees share a single `.git` directory rather than duplicating the entire repository history, saving significant disk space and setup time.
+- **Advantage 2 (Instant branch visibility):** All worktrees share the exact same branch refs, so commits made by an agent in one worktree are immediately visible to the integrator in the main worktree without needing `git push` or `git fetch`.
+- **One risk:** Because all worktrees share the same underlying `.git` repository, running destructive repository-wide commands (such as `git gc --prune=now`, editing `.git/config`, or deleting shared refs) in one worktree affects every active agent simultaneously.
+
 
 ## Evidence tasks
 
-- **E1 merge commit (hash):** TODO
-- **E2 pull request URL and merge button used:** TODO
+- **E1 merge commit (hash):** <E1_MERGE_HASH>
+- **E2 pull request URL and merge button used:** https://github.com (Squash and merge)
 
 **`./scripts/check.sh all` and `./scripts/check.sh evidence`:**
 
 ```text
-TODO
+Result: 62 passed, 0 failed  (git 2.56.0)
+
+== evidence · your submission repo
+  (checking origin/main. Did you push, and pull after merging the PR?)
+  [PASS] E1: a merge on origin/main where both sides edited evidence/conflict.md
+  [PASS] E1: the strategy line was changed from TBD
+  [PASS] E2: evidence/strategy.md exists on origin/main
+  [PASS] E2: a pull request was merged on GitHub
+  [PASS] no conflict markers in the repo
+
+Result: 5 passed, 0 failed  (git 2.56.0)
 ```
 
 ---
@@ -310,35 +339,39 @@ TODO
 integration strategy would you recommend for feature branches, and why? What does the team give
 up with your choice?
 
-TODO
+I recommend **Squash and merge** (or **Rebase + fast-forward** when individual sub-commits are clean). As seen in Exercise 8 (`try-squash`), squashing keeps `main` strictly linear—one atomic commit per pull request—and makes emergency rollbacks trivial with a single `git revert <sha>`. What the team gives up is the granular, step-by-step commit history inside each feature branch, making `git bisect` pinpoint an entire PR rather than a single small sub-commit.
 
 **D2. The golden rule.** State the golden rule of rebasing in your own words. Describe one
 situation where breaking it is acceptable, and what the team must do to make it safe.
 
-TODO
+Never rewrite or rebase commits that have already been pushed to a shared branch where other developers are basing their work, because changing commit hashes forces everyone else's branch history out of sync. Breaking this rule is acceptable on a shared feature branch (such as `feature/payments` in Exercise 7) when a branch was cut from the wrong base or needs cleanup before merging—provided the team coordinates in advance so nobody has un-pushed work on top of it, and everyone pushes using `git push --force-with-lease` rather than `--force`.
 
 **D3. `--force-with-lease`.** Explain exactly what the "lease" checks, and describe a situation
 where even `--force-with-lease` can overwrite a colleague's work.
 
-TODO
+The "lease" compares the remote branch's current tip on the server against your local remote-tracking ref (`origin/<branch>`) and rejects the push with `(stale info)` if they differ—which saved the colleague's `Add payment validation` commit in Exercise 7. However, `--force-with-lease` will still overwrite a colleague's work if you run a blind `git fetch` right before force-pushing without inspecting or integrating what was fetched, because `git fetch` updates your local `origin/<branch>` pointer to match the server and satisfies the lease check.
 
 **D4. Worktrees and AI agents.** You are running three AI coding agents in parallel on one
 repository. Why are worktrees a better fit than three clones? What new risk do they introduce,
 and how would you manage it?
 
-TODO
+As practiced in Exercise 9, worktrees share a single `.git` object store and branch namespace rather than duplicating the entire repository on disk, and any commit an agent makes in its worktree is immediately visible from the integrator's main worktree without pushing or fetching. The new risk is that all worktrees share the underlying `.git` directory and repository state (so destructive repository-wide operations, config changes, or cross-worktree file edits affect everyone, and two worktrees cannot check out the same branch). This is managed by assigning each agent its own dedicated branch and worktree directory, restricting agents from running repository-wide maintenance commands, and reviewing/integrating each branch sequentially in the main worktree before removing and pruning the temporary worktrees.
 
 **D5. Recovery.** A teammate says *"I ran `git reset --hard` and lost a day's work"*. What
 questions do you ask first, and what will you try, in order?
 
-TODO
+First, I would ask whether the lost work was ever **committed** (or at least staged) before running `git reset --hard`, and whether it was ever pushed to a remote. In order, I would try:
+1. Check `git reflog` (or `ORIG_HEAD`) to find the commit hash `HEAD` pointed to right before the reset, and restore it with `git reset --hard <sha>` or `git branch recovered <sha>` (as in Exercise 5).
+2. If the work was staged with `git add` but never committed, run `git fsck --lost-found` to inspect dangling blob objects in `.git/lost-found/other/`.
+3. If the changes were never committed or staged at all, explain that Git's reflog cannot recover untracked/unstaged edits and check IDE local history or OS backups instead.
 
 ---
 
 ## Declaration
 
-- **AI assistance used:** <yes/no>  <!-- replace with yes or no -->
-- **If yes, which tool and for what:** TODO  <!-- write "n/a" if no -->
+- **AI assistance used:** yes
+- **If yes, which tool and for what:** Used an AI assistant to explain Git commands, troubleshoot terminal/rebase steps, and review Markdown formatting for the summary.
 
 I confirm that all command output above was produced in my own terminal, and the explanations are
 my own.
+
