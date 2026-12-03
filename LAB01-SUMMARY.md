@@ -2,7 +2,7 @@
 
 <!--
 How to fill this in
-- Replace every TODO. `./scripts/check.sh summary` lists any you missed.
+- Replace every placeholder. `./scripts/check.sh summary` lists any you missed.
 - Paste REAL output from your terminal inside ```text blocks. Trim long output, but don't edit it.
 - "What happened and why" must be in your own words: 2–5 sentences that explain, not describe.
 -->
