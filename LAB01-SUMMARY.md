@@ -99,76 +99,146 @@ TODO
 
 In `git range-diff`, **`=`** indicates that a rebased commit's patch is completely identical to the original commit (such as commit 2, `Add row summary`, which applied cleanly), whereas **`!`** indicates that the commit's diff changed during the rebase because a conflict had to be manually resolved.
 
-
 ## Exercise 4 · Reset vs revert
 
-| Mode | What it did in this exercise |
-|---|---|
-| `--soft` | TODO |
-| `--mixed` | TODO |
-| `--hard` | TODO |
+**What `--soft`, `--mixed`, and `--hard` do:**
+- **`--soft`:** Moves the branch pointer (`HEAD`) back to the target commit while keeping all changes staged in the index and intact in the working tree (used to squash `part 1` and `part 2` into one commit).
+- **`--mixed`:** Moves `HEAD` back and resets the staging index, but leaves the changes on disk in the working tree as unstaged/untracked edits (used to un-commit `Tmp: debug logging` while keeping `debug_hooks.py` to inspect/delete).
+- **`--hard`:** Moves `HEAD` back and wipes out both the index and the working tree to match the target commit (running `git reset --hard HEAD~3` at the start would have immediately deleted the debug commit and both config loader commits from history and disk).
 
-**Why the bug fix had to be a revert:** TODO
+**Why the bug fix had to be a revert and not a reset:** The `"Introduce shouting bug"` commit (`a160696`) was already pushed to `origin/main` and shared with teammates. Using `git reset` would have rewritten shared history and caused `git push` to be rejected unless forced, whereas `git revert` created a new commit (`d990f9b`) on top of `origin/main` that safely inverted the bug without altering existing shared commits.
 
-**Final `git lg`:**
+**Final `git lg` output:**
 
 ```text
-TODO
+* d990f9b (HEAD -> main, origin/main) Revert "Introduce shouting bug"
+* 7289a99 Add config loader
+* 39ac264 Add docs
+* a160696 Introduce shouting bug
+* 875544b Add farewell module
+* 3fa09cd Add greeting module
 ```
 
 ## Exercise 5 · Disaster recovery with reflog
 
-**The reflog I used (lines I relied on marked with `<==`):**
+**`git reflog` output used:**
 
 ```text
-TODO
+67e3d41 (HEAD -> main) HEAD@{0}: reset: moving to HEAD~3
+a0c2e25 HEAD@{1}: checkout: moving from experiment to main   # <-- restored main here
+253625e HEAD@{2}: commit: Experiment: benchmark notes         # <-- re-created experiment here
+6c8876f HEAD@{3}: commit: Experiment: parallel export
+a0c2e25 HEAD@{4}: checkout: moving from main to experiment
+a0c2e25 HEAD@{5}: commit: Add export tests
+8a9e53a HEAD@{6}: commit: Add JSON export
+430033b HEAD@{7}: commit: Add CSV export
+67e3d41 (HEAD -> main) HEAD@{8}: commit (initial): Initial exporter skeleton
 ```
 
-**Recovery commands:**
+**Exact recovery commands:**
 
 ```bash
-TODO
+git reset --hard a0c2e25
+git branch experiment 253625e
 ```
 
-**Why the deleted branch was still recoverable:** TODO
+**Why the branch could be recovered even though its own reflog was deleted:** Deleting a branch with `git branch -D experiment` removes the branch pointer and its branch-specific reflog (`logs/refs/heads/experiment`), but it does not delete the underlying commit objects or erase the global **`HEAD` reflog** (`logs/HEAD`). Because `HEAD` had previously checked out and committed on `experiment`, the commit hash (`253625e`) remained recorded in `HEAD`'s reflog.
 
-**One loss the reflog cannot recover:** TODO
+**One kind of loss the reflog cannot recover from:** The reflog only tracks movements of `HEAD` and branch pointers across **committed** snapshots; it cannot recover **uncommitted changes** in the working directory or staging index that were wiped by commands like `git reset --hard` or `git checkout -- <file>`.
 
 ## Exercise 6 · Interactive rebase
 
-**Part A: the todo list I used:**
+**Todo list used in Part A:**
 
 ```text
-TODO
+pick d5ca5ab # Add search index
+fixup 79a79bb # fix typo in index
+fixup 952f825 # fixup! Add search index
+pick 83ed699 # wip
+fixup 5885252 # WIP debug print
+squash 89cd116 # Add query parser
+fixup f268358 # Remove debug print
+reword b7b02a2 # add tests
 ```
 
-**Before / after `git log --oneline main..` and the tree ids:**
+**Before and after `git log --oneline main..` and tree IDs:**
 
+Before:
 ```text
-TODO
+b7b02a2 add tests
+952f825 fixup! Add search index
+f268358 Remove debug print
+89cd116 Add query parser
+5885252 WIP debug print
+79a79bb fix typo in index
+83ed699 wip
+d5ca5ab Add search index
+```
+Tree ID before: `330c62f8a165d208f42487788cd8820ecb5a1203`
+
+After:
+```text
+<NEW_TOP_HASH> Add search tests
+32b5785 Add query parser
+4f43ed0 Add search index
+```
+Tree ID after: `330c62f8a165d208f42487788cd8820ecb5a1203`
+
+**Why it matters that the two tree IDs are equal:** The tree ID is a cryptographic hash of the entire final directory snapshot (every file and its exact contents). Having identical tree IDs before and after proves that the interactive rebase only reorganized the commit history without altering a single character of the working code.
+
+**Part B reflog line and recovery command:**
+
+Reflog line:
+```text
+5768679 feature/export@{1}: commit: Add XML exporter
 ```
 
-**Why equal tree ids matter:** TODO
+Command:
+```bash
+git reset --hard feature/export@{1}
+```
 
-**Part B: reflog line and command used:** TODO
-
-**When I'd use `squash` instead of `fixup`:** TODO
+**When to choose `squash` over `fixup`:** Choose **`fixup`** when the follow-up commit is just a minor fix, typo, or cleanup whose commit message should be discarded, and choose **`squash`** when both commits contain meaningful descriptions that you want to combine or edit into a single unified commit message.
 
 ## Exercise 7 · `rebase --onto` & `--force-with-lease`
 
-**`git lg` before and after `--onto`:**
+**`git lg` before and after the `--onto` rebase:**
 
+Before:
 ```text
-TODO
+* 804e1fa (HEAD -> main, origin/main) Add logging
+| * c91e6fb (origin/feature/payments, feature/payments) Add payment API
+| * aa122cc Add payment model
+| * d31cf8f (origin/feature/legacy-ui, feature/legacy-ui) Legacy UI: old layout
+| * 06d899b Legacy UI: old theme
+|/  
+* e7fbc38 Initial app
 ```
 
-**The `--force-with-lease` rejection message:**
-
+After:
 ```text
-TODO
+* aa3bb67 (HEAD -> feature/payments) Add payment API
+* d406226 Add payment model
+* 804e1fa (origin/main, main) Add logging
+| * c91e6fb (origin/feature/payments) Add payment API
+| * aa122cc Add payment model
+| * d31cf8f (origin/feature/legacy-ui, feature/legacy-ui) Legacy UI: old layout
+| * 06d899b Legacy UI: old theme
+|/  
+* e7fbc38 Initial app
 ```
 
-**What `--force` would have destroyed:** TODO
+**Exact rejection message from `--force-with-lease`, and what `--force` would have destroyed:**
+
+```text
+To /home/msis/cce5051-lab01-sandbox/ex07-origin.git
+ ! [rejected]        feature/payments -> feature/payments (stale info)
+error: failed to push some refs to '/home/msis/cce5051-lab01-sandbox/ex07-origin.git'
+```
+A plain `git push --force` would have unconditionally overwritten `origin/feature/payments` with my local branch, silently erasing the colleague's newly pushed commit (`66f02d5 Add payment validation`) from the remote repository.
+
+**The golden rule in my own words, and when breaking it is acceptable:** Never rewrite or rebase commits that have already been pushed to a shared branch where teammates are actively basing their work, because changing commit hashes forces everyone else's history out of sync. Breaking this rule is acceptable on a personal pull-request branch before merging—or on a shared feature branch when the team explicitly coordinates beforehand and uses `--force-with-lease` so nobody's un-fetched commits get overwritten.
+
 
 ## Exercise 8 · Merge vs rebase strategies
 
