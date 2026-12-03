@@ -239,20 +239,39 @@ A plain `git push --force` would have unconditionally overwritten `origin/featur
 
 **The golden rule in my own words, and when breaking it is acceptable:** Never rewrite or rebase commits that have already been pushed to a shared branch where teammates are actively basing their work, because changing commit hashes forces everyone else's history out of sync. Breaking this rule is acceptable on a personal pull-request branch before merging—or on a shared feature branch when the team explicitly coordinates beforehand and uses `--force-with-lease` so nobody's un-fetched commits get overwritten.
 
-
 ## Exercise 8 · Merge vs rebase strategies
 
-**Graph of try-noff / try-squash / try-ff:**
+**`git lg` graph showing all three branches:**
 
 ```text
-TODO
+* 2b8eb4d (try-ff) Add notification docs
+* c503e2c Add SMS channel
+* f190be0 Add email channel
+| * 62e17ec (try-noff) Merge branch 'feature/notifications' into try-noff
+
+|/| 
+| * 8569ff9 (feature/notifications) Add notification docs
+| * dbcd878 Add SMS channel
+| * 7ded327 Add email channel
+
+| | * b6ac9bd (try-squash) Add email and SMS notifications
+| |/  
+|/|   
+* | 0ee5385 (HEAD -> main) Update license holder
+|/  
+* 7ad2f30 Initial notifier
 ```
 
+**Comparison of the three strategies:**
+
 | Strategy | History shape | Keeps individual commits? | Easy to revert a whole feature? |
-|---|---|---|---|
-| Merge commit (`--no-ff`) | TODO | TODO | TODO |
-| Rebase + fast-forward | TODO | TODO | TODO |
-| Squash | TODO | TODO | TODO |
+| :--- | :--- | :--- | :--- |
+| **Merge commit (`--no-ff`)** | Branching graph with merge bubbles | Yes | Yes (`git revert -m 1 <merge-sha>`) |
+| **Rebase + fast-forward (`--ff-only`)** | Strictly linear | Yes | Harder (must revert multiple commits individually or as a range) |
+| **Squash (`--squash`)** | Strictly linear | No (collapsed into 1 commit) | Yes (`git revert <squash-sha>`) |
+
+**Recommendation for a team of 6 developers on a service with frequent releases:** I recommend **Squash and merge** (or **Merge commit with `--no-ff`** if granular sub-commit history is needed for `git bisect`). For a 6-developer team shipping frequently, **Squash and merge** keeps `main` strictly linear and readable—one commit per pull request—while making emergency rollbacks trivial since any broken release feature can be undone with a single `git revert <sha>` command without untangling dozens of small WIP commits.
+
 
 ## Exercise 9 · Capstone: worktrees & parallel agents
 
